@@ -1,0 +1,6 @@
+{
+  "root": null,
+  "branch_prefix": "eval",
+  "default_base": "HEAD",
+  "remove_branch_by_default": false
+}
