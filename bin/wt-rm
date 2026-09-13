@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+# shellcheck source=../lib/common.sh
+. "$SCRIPT_DIR/../lib/common.sh"
+
+usage() {
+  cat <<'USAGE'
+usage: wt-rm <slug> [--delete-branch] [--force]
+
+Remove the worktree at <root>/<slug>.
+USAGE
+}
+
+slug=
+delete_branch=false
+force=false
+while (($#)); do
+  case $1 in
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    --delete-branch)
+      delete_branch=true
+      ;;
+    --force)
+      force=true
+      ;;
+    -*)
+      wt_die "unknown option: $1"
+      ;;
+    *)
+      [[ -z $slug ]] || wt_die "only one slug is accepted"
+      slug=$1
+      ;;
+  esac
+  shift
+done
+
+slug=$(wt_slug "$slug")
+wt_require_repo
+repo_root=$(wt_repo_root)
+root=$(wt_root "$repo_root")
+branch=$(wt_branch "$slug")
+path=$(wt_path "$root" "$slug")
+
+if [[ ! -e $path ]]; then
+  wt_die "worktree not found: $path"
+fi
+
+if $force; then
+  git -C "$repo_root" worktree remove --force "$path"
+else
+  git -C "$repo_root" worktree remove "$path"
+fi
+
+if $delete_branch; then
+  if wt_branch_exists "$branch"; then
+    git -C "$repo_root" branch -D "$branch"
+  else
+    wt_info "branch already absent: $branch"
+  fi
+fi
+
+wt_info "removed $path"
