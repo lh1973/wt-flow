@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+# shellcheck source=../lib/common.sh
+. "$SCRIPT_DIR/../lib/common.sh"
+
+wt_require_repo
+repo_root=$(wt_repo_root)
+root=$(wt_root "$repo_root")
+
+printf '%-24s %-32s %s\n' "SLUG" "BRANCH" "PATH"
+git -C "$repo_root" worktree list --porcelain | awk -v root="${root%/}/" '
+  $1 == "worktree" { path=$2 }
+  $1 == "branch" {
+    branch=$2
+    sub("^refs/heads/", "", branch)
+    if (index(path, root) == 1 && branch ~ /^eval\//) {
+      slug=substr(path, length(root) + 1)
+      printf "%-24s %-32s %s\n", slug, branch, path
+    }
+  }
+'
